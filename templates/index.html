@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SubRecon X</title>
+
+<style>
+body {
+    background:#050b18;
+    color:#e5e7eb;
+    font-family: Consolas;
+}
+
+header {
+    padding:15px;
+    background:#020617;
+    color:#38bdf8;
+    font-size:22px;
+}
+
+/* BUTTONS */
+.btn {
+    padding:12px 30px;
+    font-weight:bold;
+    border:none;
+    cursor:pointer;
+    color:black;
+    background:linear-gradient(135deg,#0ea5e9,#22c55e);
+    box-shadow:0 0 15px #38bdf8;
+    transition:0.3s;
+}
+
+.btn:hover {
+    transform:scale(1.05);
+    box-shadow:0 0 25px #38bdf8;
+}
+
+.stop {
+    background:linear-gradient(135deg,#ef4444,#7f1d1d);
+    box-shadow:0 0 15px #ef4444;
+}
+
+input {
+    padding:10px;
+    background:#020617;
+    border:1px solid #38bdf8;
+    color:white;
+}
+
+.progress {
+    margin-top:15px;
+    border:1px solid #38bdf8;
+}
+
+.bar {
+    height:25px;
+    width:0%;
+    background:linear-gradient(90deg,#38bdf8,#22c55e);
+    text-align:center;
+    color:black;
+}
+
+table {
+    width:100%;
+    margin-top:20px;
+    border-collapse:collapse;
+}
+
+th,td {
+    border:1px solid #1e293b;
+    padding:6px;
+    text-align:center;
+}
+
+#msg {
+    margin-top:10px;
+    color:#22c55e;
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<header>⚡ SubRecon X — Professional Scanner</header>
+
+<div style="padding:20px;">
+
+<form method="POST" enctype="multipart/form-data" onsubmit="startScan()">
+    <input type="text" name="domain" placeholder="example.com" required>
+    <input type="file" name="wordlist" required>
+
+    <button class="btn">START SCAN</button>
+    <button type="button" class="btn stop" onclick="stopScan()">STOP</button>
+</form>
+
+<div class="progress">
+    <div class="bar" id="bar">0%</div>
+</div>
+
+<div id="msg">✅ Scan Completed</div>
+
+<table>
+<tr>
+    <th>Subdomain</th>
+    <th>IP</th>
+    <th>Status</th>
+    <th>Title</th>
+</tr>
+<tbody id="resultBody"></tbody>
+</table>
+
+</div>
+
+<script>
+function startScan() {
+    document.getElementById("msg").style.display = "none";
+}
+
+function stopScan() {
+    fetch("/stop");
+    alert("Scan stopped");
+}
+
+setInterval(() => {
+    fetch("/progress")
+    .then(r => r.json())
+    .then(p => {
+        if (p.total > 0) {
+            let percent = Math.floor((p.current / p.total) * 100);
+            document.getElementById("bar").style.width = percent + "%";
+            document.getElementById("bar").innerText = percent + "%";
+
+            if (p.done) {
+                document.getElementById("msg").style.display = "block";
+            }
+        }
+    });
+
+    fetch("/results")
+    .then(r => r.json())
+    .then(data => {
+        let tbody = document.getElementById("resultBody");
+        tbody.innerHTML = "";
+        data.forEach(r => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${r.sub}</td>
+                    <td>${r.ip}</td>
+                    <td style="color:lime">${r.status}</td>
+                    <td>${r.title}</td>
+                </tr>
+            `;
+        });
+    });
+}, 1000);
+</script>
+
+</body>
+</html>
